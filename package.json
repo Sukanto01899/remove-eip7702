@@ -1,0 +1,19 @@
+{
+  "name": "remove-eip7702",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local CLI to check and remove malicious EIP-7702 delegations on Base.",
+  "type": "module",
+  "scripts": {
+    "check": "node --env-file=.env --import tsx scripts/check-delegation.ts",
+    "remove": "node --env-file=.env --import tsx scripts/remove-delegation.ts"
+  },
+  "dependencies": {
+    "viem": "^2.53.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.0"
+  }
+}
