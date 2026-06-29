@@ -10,10 +10,13 @@ No website, no browser extension, no third party ever sees your private key. Eve
 
 ## How it works
 
-You need two wallets:
+You always need the **delegated wallet** — the compromised wallet you're trying to rescue. Its private key is used **only locally** to sign a "remove delegation" authorization. This key is never sent anywhere.
 
-1. **Delegated wallet** — the compromised wallet you're trying to rescue. Its private key is used **only locally** to sign a "remove delegation" authorization. This key is never sent anywhere.
-2. **Relayer wallet** — a separate, funded wallet that pays the gas fee and broadcasts the removal transaction. Since it's a different account from the delegated wallet, **no funds are ever sent to the compromised wallet** — so there's nothing for an attacker's bot to steal.
+Who pays the gas depends on its balance:
+
+- **If the delegated wallet still has a little native token in it**, it just pays for and broadcasts its own removal transaction. Simplest path, no other wallet needed.
+- **If it's empty** (fully drained), you need a separate **relayer wallet** — a funded wallet that pays the gas fee and broadcasts the removal transaction instead. Since it's a different account from the delegated wallet, **no funds are ever sent to the compromised wallet** — so there's nothing for an attacker's bot to steal.
+- If the delegated wallet is empty and no relayer wallet is configured, the tool tells you exactly that instead of failing silently.
 
 ## Prerequisites: Node.js
 
@@ -52,8 +55,8 @@ You should now see a version number (e.g. `v22.14.0`). If you still get an error
    cp .env.example .env
    ```
    Open `.env` and set:
-   - `RELAYER_PRIVATE_KEY` — a wallet you fund with a small amount of native token on your chosen network, just to pay gas.
    - `DELEGATED_WALLET_PRIVATE_KEY` — the compromised wallet's private key.
+   - `RELAYER_PRIVATE_KEY` — *optional.* Only needed if the delegated wallet is fully drained. If set, it's a separate wallet you fund with a small amount of native token, used only as a fallback gas payer.
    - `CHAIN` — which network to use. Defaults to `base` (Base mainnet) if left unset. Also supports Ethereum, Arbitrum, Optimism, Polygon, Avalanche, BNB Smart Chain, Monad, and their testnets — see `.env.example` for the full list of values. Try a testnet first if you're unsure.
 
    `.env` is gitignored — it will never be committed.
@@ -66,14 +69,14 @@ npm run check
 ```
 Tells you whether the delegated wallet currently has an active EIP-7702 delegation, and if so, which contract it points to.
 
-**Remove it** (sends one real transaction, paid for by the relayer):
+**Remove it** (sends one real transaction):
 ```
 npm run remove
 ```
-Signs the removal locally with the delegated wallet's key, then has the relayer wallet broadcast and pay for it. Waits for confirmation and verifies on-chain that the delegation is actually gone.
+Signs the removal locally with the delegated wallet's key. If the delegated wallet has enough gas, it broadcasts and pays for the transaction itself; otherwise the relayer wallet does instead. Waits for confirmation and verifies on-chain that the delegation is actually gone.
 
 ## Safety notes
 
 - Try it on a testnet (`CHAIN=baseSepolia`, `sepolia`, or `arbitrumSepolia`) first if you're unsure.
-- The relayer wallet only ever needs a tiny amount of native token (enough for one simple transaction's gas).
+- Whichever wallet ends up paying only ever needs a tiny amount of native token (enough for one simple transaction's gas).
 - Never share your `.env` file or paste these private keys into any website or chat.
